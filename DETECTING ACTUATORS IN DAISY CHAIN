@@ -1,0 +1,40 @@
+#include <Dynamixel2Arduino.h>
+
+#define DXL_SERIAL   Serial3
+#define DEBUG_SERIAL Serial
+const uint8_t DXL_DIR_PIN = 84;
+
+Dynamixel2Arduino dxl(DXL_SERIAL, DXL_DIR_PIN);
+
+const float PROTOCOL_VERSION = 2.0;
+
+void setup() {
+
+  DEBUG_SERIAL.begin(115200);
+  while(!DEBUG_SERIAL);
+
+  dxl.begin(57600);  // Make sure this matches all actuators
+  dxl.setPortProtocolVersion(PROTOCOL_VERSION);
+
+  DEBUG_SERIAL.println("Scanning DYNAMIXEL bus...");
+  
+  int found_count = 0;
+
+  for (uint8_t id = 0; id <= 252; id++) {
+    if (dxl.ping(id)) {
+      DEBUG_SERIAL.print("Detected DYNAMIXEL with ID: ");
+      DEBUG_SERIAL.println(id);
+      found_count++;
+      delay(5);   // small delay improves bus stability
+    }
+  }
+
+  if (found_count == 0) {
+    DEBUG_SERIAL.println("No actuators detected.");
+  } else {
+    DEBUG_SERIAL.print("Total actuators detected: ");
+    DEBUG_SERIAL.println(found_count);
+  }
+}
+
+void loop() {}
