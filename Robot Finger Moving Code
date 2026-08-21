@@ -1,0 +1,89 @@
+#include <Dynamixel2Arduino.h>
+
+#define DXL_SERIAL   Serial3
+#define DEBUG_SERIAL Serial
+const uint8_t DXL_DIR_PIN = 84;
+
+Dynamixel2Arduino dxl(DXL_SERIAL, DXL_DIR_PIN);
+
+const float PROTOCOL_VERSION = 2.0;
+
+// Motor IDs
+const uint8_t BASE_JOINT   = 1;
+const uint8_t MIDDLE_JOINT = 2;
+const uint8_t TOP_JOINT    = 3;
+
+float middle_lock_position;
+
+void setup() {
+
+  DEBUG_SERIAL.begin(115200);
+
+  dxl.begin(57600);
+  dxl.setPortProtocolVersion(PROTOCOL_VERSION);
+
+  delay(1000);
+
+  setupMotor(BASE_JOINT);
+  setupMotor(MIDDLE_JOINT);
+  setupMotor(TOP_JOINT);
+
+  // Increase torque for top joint
+  dxl.writeControlTableItem(ControlTableItem::CURRENT_LIMIT, TOP_JOINT, 800);
+
+  // Lock middle phalanx
+  middle_lock_position = dxl.getPresentPosition(MIDDLE_JOINT, UNIT_DEGREE);
+  dxl.setGoalPosition(MIDDLE_JOINT, middle_lock_position, UNIT_DEGREE);
+
+  DEBUG_SERIAL.println("Finger Ready");
+}
+
+void setupMotor(uint8_t id)
+{
+  dxl.torqueOff(id);
+  dxl.setOperatingMode(id, OP_POSITION);
+
+  dxl.writeControlTableItem(ControlTableItem::PROFILE_VELOCITY, id, 5);
+  dxl.writeControlTableItem(ControlTableItem::CURRENT_LIMIT, id, 500);
+
+  dxl.torqueOn(id);
+}
+
+void loop() {
+
+  closeFinger();
+  delay(3000);
+
+  openFinger();
+  delay(3000);
+}
+
+void closeFinger()
+{
+  for(int i = 0; i <= 60; i++)
+  {
+    // Bottom phalanx
+    dxl.setGoalPosition(BASE_JOINT, i, UNIT_DEGREE);
+
+    // Top phalanx (ratio that works better for tendon fingers)
+    dxl.setGoalPosition(TOP_JOINT, i * 1.3, UNIT_DEGREE);
+
+    // Keep middle locked
+    dxl.setGoalPosition(MIDDLE_JOINT, middle_lock_position, UNIT_DEGREE);
+
+    delay(60);
+  }
+}
+
+void openFinger()
+{
+  for(int i = 60; i >= 0; i--)
+  {
+    dxl.setGoalPosition(BASE_JOINT, i, UNIT_DEGREE);
+    dxl.setGoalPosition(TOP_JOINT, i * 1.3, UNIT_DEGREE);
+
+    dxl.setGoalPosition(MIDDLE_JOINT, middle_lock_position, UNIT_DEGREE);
+
+    delay(60);
+  }
+}
