@@ -1,0 +1,64 @@
+#include <Dynamixel2Arduino.h>
+
+#define DXL_SERIAL   Serial3
+#define DEBUG_SERIAL Serial
+const uint8_t DXL_DIR_PIN = 84;
+
+Dynamixel2Arduino dxl(DXL_SERIAL, DXL_DIR_PIN);
+
+const float PROTOCOL_VERSION = 2.0;
+const uint8_t NEW_ID = 10;   // <<< CHANGE THIS FOR EACH ACTUATOR
+
+void setup() {
+
+  DEBUG_SERIAL.begin(115200);
+  while(!DEBUG_SERIAL);
+
+  dxl.begin(57600);  // Try 57600 first
+  dxl.setPortProtocolVersion(PROTOCOL_VERSION);
+
+  DEBUG_SERIAL.println("Scanning for actuator...");
+
+  int foundID = -1;
+
+  // Scan ID range
+  for (int id = 0; id <= 20; id++) {
+    if (dxl.ping(id)) {
+      foundID = id;
+      DEBUG_SERIAL.print("Found actuator with ID: ");
+      DEBUG_SERIAL.println(id);
+      break;
+    }
+  }
+
+  if (foundID == -1) {
+    DEBUG_SERIAL.println("No actuator detected.");
+    return;
+  }
+
+  if (foundID == NEW_ID) {
+    DEBUG_SERIAL.println("Actuator already has desired ID.");
+    return;
+  }
+
+  DEBUG_SERIAL.println("Changing ID...");
+  
+  if (dxl.setID(foundID, NEW_ID)) {
+    DEBUG_SERIAL.println("ID successfully changed!");
+  } else {
+    DEBUG_SERIAL.println("ID change FAILED!");
+    return;
+  }
+
+  delay(1000);
+
+  // Verify new ID
+  if (dxl.ping(NEW_ID)) {
+    DEBUG_SERIAL.print("Verified new ID: ");
+    DEBUG_SERIAL.println(NEW_ID);
+  } else {
+    DEBUG_SERIAL.println("Verification failed!");
+  }
+}
+
+void loop() {}
