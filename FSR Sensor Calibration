@@ -1,0 +1,26 @@
+const int fsrPin = A0;
+
+void setup() {
+  Serial.begin(9600);
+}
+
+void loop() {
+  int adcValue = analogRead(fsrPin);
+
+  // Quadratic calibration equation from MATLAB
+  float force = 1.148283e-04 * adcValue * adcValue
+              - 1.754606e-01 * adcValue
+              + 6.409670e+01;
+
+  // Prevent negative force values
+  if (force < 0) {
+    force = 0;
+  }
+
+  Serial.print("ADC: ");
+  Serial.print(adcValue);
+  Serial.print("   Force (N): ");
+  Serial.println(force);
+
+  delay(10);
+}
