@@ -1,0 +1,24 @@
+#include <Dynamixel2Arduino.h>
+
+#define DXL_SERIAL   Serial3
+#define DEBUG_SERIAL Serial
+const uint8_t DXL_DIR_PIN = 84;
+
+Dynamixel2Arduino dxl(DXL_SERIAL, DXL_DIR_PIN);
+
+void setup() {
+  DEBUG_SERIAL.begin(115200);
+  dxl.begin(57600);
+  dxl.setPortProtocolVersion(2.0);
+
+  DEBUG_SERIAL.println("Scanning...");
+
+  for (int id = 0; id <= 20; id++) {
+    if (dxl.ping(id)) {
+      DEBUG_SERIAL.print("Found actuator ID: ");
+      DEBUG_SERIAL.println(id);
+    }
+  }
+}
+
+void loop() {}
