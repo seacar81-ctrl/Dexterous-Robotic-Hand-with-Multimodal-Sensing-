@@ -1,0 +1,55 @@
+#include <Dynamixel2Arduino.h>
+
+#define DXL_SERIAL   Serial3
+#define DEBUG_SERIAL Serial
+#define DXL_DIR_PIN  84
+
+#define ADDR_OPERATING_MODE 11
+
+Dynamixel2Arduino dxl(DXL_SERIAL, DXL_DIR_PIN);
+
+uint8_t dxl_ids[] = {1, 2, 3, 4, 5, 6, 7, 8};
+const uint8_t NUM_DXL = 8;
+
+void setup() {
+
+  DEBUG_SERIAL.begin(115200);
+  dxl.begin(57600);                // Make sure this matches your servos
+  dxl.setPortProtocolVersion(2.0); // X-series use Protocol 2.0
+
+  DEBUG_SERIAL.println("Checking Operating Modes...");
+  DEBUG_SERIAL.println("-----------------------------");
+
+  for(int i = 0; i < NUM_DXL; i++) {
+
+    uint8_t id = dxl_ids[i];
+    uint8_t mode = 0;
+
+    dxl.torqueOff(id);
+
+    // ✅ Correct 6-argument read()
+    dxl.read(id,
+             ADDR_OPERATING_MODE,
+             2,          // address length (Protocol 2.0 = 2 bytes)
+             &mode,
+             1,          // data length (1 byte)
+             100);       // timeout in ms
+
+    DEBUG_SERIAL.print("DYNAMIXEL ID ");
+    DEBUG_SERIAL.print(id);
+    DEBUG_SERIAL.print(" Operating Mode: ");
+    DEBUG_SERIAL.println(mode);
+
+    if(mode == 0) DEBUG_SERIAL.println(" → Current Control Mode");
+    else if(mode == 1) DEBUG_SERIAL.println(" → Velocity Control Mode");
+    else if(mode == 3) DEBUG_SERIAL.println(" → Position Control Mode");
+    else if(mode == 5) DEBUG_SERIAL.println(" → Current-Based Position Mode");
+    else DEBUG_SERIAL.println(" → Unknown Mode");
+
+    DEBUG_SERIAL.println("-----------------------------");
+
+    dxl.torqueOn(id);
+  }
+}
+
+void loop() {}
