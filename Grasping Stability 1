@@ -1,0 +1,100 @@
+#include <Dynamixel2Arduino.h>
+
+#define DXL_SERIAL   Serial3
+#define DEBUG_SERIAL Serial
+const int DXL_DIR_PIN = 84;
+
+Dynamixel2Arduino dxl(DXL_SERIAL, DXL_DIR_PIN);
+
+const float PROTOCOL_VERSION = 2.0;
+
+// =====================
+// MOTOR + SENSOR
+// =====================
+const uint8_t FINGER_ID = 6;   // index finger
+const int indexPin = A4;
+
+// =====================
+// POSITIONS
+// =====================
+int currentPos = 2000;   // start open
+const int OPEN_POS  = 2000;
+const int CLOSE_LIMIT = 1000;
+
+// =====================
+// CONTROL PARAMETERS
+// =====================
+const float FORCE_THRESHOLD = 1.0;   // N (tune this)
+const int STEP_CLOSE = 10;
+const int STEP_OPEN  = 5;
+
+// =====================
+// CALIBRATION (YOUR CODE)
+// =====================
+float getIndexForce(int adc) {
+  adc = 1023 - adc;
+  float f = -0.01962154 * adc + 12.89523;
+  return max(0, f);
+}
+
+float clampForce(float f, float maxN) {
+  if (f < 0.1) return 0;
+  if (f > maxN) return maxN;
+  return f;
+}
+
+// =====================
+
+void setup() {
+  DEBUG_SERIAL.begin(115200);
+
+  dxl.begin(57600);
+  dxl.setPortProtocolVersion(PROTOCOL_VERSION);
+
+  dxl.torqueOff(FINGER_ID);
+  dxl.setOperatingMode(FINGER_ID, OP_CURRENT_BASED_POSITION);
+  dxl.torqueOn(FINGER_ID);
+
+  dxl.setGoalPosition(FINGER_ID, OPEN_POS);
+  delay(2000);
+}
+
+// =====================
+
+void loop() {
+
+  int adc = analogRead(indexPin);
+  float force = clampForce(getIndexForce(adc), 10);
+
+  // =====================
+  // TOUCH DETECTED → CLOSE
+  // =====================
+  if (force > FORCE_THRESHOLD) {
+
+    if (currentPos > CLOSE_LIMIT) {
+      currentPos -= STEP_CLOSE;
+      dxl.setGoalPosition(FINGER_ID, currentPos);
+    }
+  }
+
+  // =====================
+  // NO TOUCH → OPEN
+  // =====================
+  else {
+
+    if (currentPos < OPEN_POS) {
+      currentPos += STEP_OPEN;
+      dxl.setGoalPosition(FINGER_ID, currentPos);
+    }
+  }
+
+  // =====================
+  // DEBUG OUTPUT
+  // =====================
+  DEBUG_SERIAL.print("Force: ");
+  DEBUG_SERIAL.print(force);
+  DEBUG_SERIAL.print(" N | Pos: ");
+  DEBUG_SERIAL.println(currentPos);
+
+  delay(50);
+}
