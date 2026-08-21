@@ -1,0 +1,28 @@
+#include <Dynamixel2Arduino.h>
+
+#define DXL_SERIAL   Serial3
+#define DEBUG_SERIAL Serial
+const uint8_t DXL_DIR_PIN = 84;
+
+Dynamixel2Arduino dxl(DXL_SERIAL, DXL_DIR_PIN);
+
+const uint8_t DXL_ID = 9;
+
+void setup() {
+  DEBUG_SERIAL.begin(115200);
+  dxl.begin(57600);
+  dxl.setPortProtocolVersion(2.0);
+
+  if (dxl.ping(DXL_ID)) {
+    DEBUG_SERIAL.println("Detected!");
+
+    dxl.ledOn(DXL_ID);
+    delay(1000);
+    dxl.ledOff(DXL_ID);
+  } else {
+    DEBUG_SERIAL.println("Not detected.");
+  }
+}
+
+void loop() {
+}
