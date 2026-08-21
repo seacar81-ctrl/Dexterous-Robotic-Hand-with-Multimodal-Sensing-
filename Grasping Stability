@@ -1,0 +1,99 @@
+#include <Dynamixel2Arduino.h>
+
+#define DXL_SERIAL   Serial3
+#define DEBUG_SERIAL Serial
+const uint8_t DXL_DIR_PIN = 84;
+
+Dynamixel2Arduino dxl(DXL_SERIAL, DXL_DIR_PIN);
+
+const float PROTOCOL_VERSION = 2.0;
+
+// ----------- MOTOR IDS -----------
+const uint8_t INDEX_ID  = 1;
+const uint8_t MIDDLE_ID = 2;
+const uint8_t RING_ID   = 3;
+const uint8_t PINKY_ID  = 4;
+const uint8_t THUMB_ID  = 5;
+
+// ----------- FSR PINS -----------
+const int FSR_INDEX  = A0;
+const int FSR_MIDDLE = A1;
+const int FSR_RING   = A2;
+const int FSR_PINKY  = A3;
+const int FSR_THUMB  = A4;
+
+// ----------- PARAMETERS -----------
+const int FORCE_THRESHOLD = 200;   // adjust experimentally
+const int MAX_POSITION = 3000;
+const int MIN_POSITION = 1500;
+
+// smoothing
+int smoothRead(int pin) {
+  int sum = 0;
+  for (int i = 0; i < 10; i++) {
+    sum += analogRead(pin);
+    delay(2);
+  }
+  return sum / 10;
+}
+
+// map FSR to "force level"
+int getForce(int fsrValue) {
+  // simple mapping (nonlinear IRL)
+  return map(fsrValue, 0, 1023, 0, 100);
+}
+
+// control one finger
+void controlFinger(uint8_t id, int fsrPin) {
+
+  int fsrValue = smoothRead(fsrPin);
+  int force = getForce(fsrValue);
+
+  int position;
+
+  if (force < FORCE_THRESHOLD) {
+    // close finger gradually
+    position = map(force, 0, FORCE_THRESHOLD, MAX_POSITION, MIN_POSITION);
+  } else {
+    // stop gripping (hold position)
+    position = MIN_POSITION;
+  }
+
+  dxl.setGoalPosition(id, position);
+
+  DEBUG_SERIAL.print("Motor ");
+  DEBUG_SERIAL.print(id);
+  DEBUG_SERIAL.print(" | FSR: ");
+  DEBUG_SERIAL.print(fsrValue);
+  DEBUG_SERIAL.print(" | Force: ");
+  DEBUG_SERIAL.print(force);
+  DEBUG_SERIAL.print(" | Pos: ");
+  DEBUG_SERIAL.println(position);
+}
+
+void setup() {
+  DEBUG_SERIAL.begin(115200);
+  dxl.begin(57600);
+  dxl.setPortProtocolVersion(PROTOCOL_VERSION);
+
+  uint8_t motors[] = {INDEX_ID, MIDDLE_ID, RING_ID, PINKY_ID, THUMB_ID};
+
+  for (int i = 0; i < 5; i++) {
+    dxl.torqueOff(motors[i]);
+    dxl.setOperatingMode(motors[i], OP_CURRENT_BASED_POSITION);
+    dxl.torqueOn(motors[i]);
+  }
+
+  DEBUG_SERIAL.println("FSR Force Control Started...");
+}
+
+void loop() {
+
+  controlFinger(INDEX_ID,  FSR_INDEX);
+  controlFinger(MIDDLE_ID, FSR_MIDDLE);
+  controlFinger(RING_ID,   FSR_RING);
+  controlFinger(PINKY_ID,  FSR_PINKY);
+  controlFinger(THUMB_ID,  FSR_THUMB);
+
+  delay(50);
+}
